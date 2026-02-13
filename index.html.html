@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Timetable • APK builder</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.2s;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 12px;
+            margin: 0;
+        }
+
+        /* Light mode (default) */
+        :root {
+            --bg-primary: #f4f7fb;
+            --bg-surface: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --border-light: #e2e8f0;
+            --accent: #3b82f6;
+            --accent-soft: #dbeafe;
+            --card-shadow: 0 8px 20px rgba(0,0,0,0.02), 0 2px 6px rgba(0,20,40,0.05);
+            --nav-inactive: #94a3b8;
+            --delete: #ef4444;
+            --delete-bg: #fee2e2;
+            --success: #22c55e;
+        }
+
+        body.dark {
+            --bg-primary: #0f172a;
+            --bg-surface: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-light: #334155;
+            --accent: #60a5fa;
+            --accent-soft: #1e3a5f;
+            --card-shadow: 0 8px 20px rgba(0,0,0,0.5);
+            --nav-inactive: #64748b;
+            --delete: #f87171;
+            --delete-bg: #451a1a;
+            --success: #4ade80;
+        }
+
+        .app-wrapper {
+            max-width: 480px;
+            width: 100%;
+            background: var(--bg-surface);
+            border-radius: 32px 32px 24px 24px;
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: fit-content;
+            border: 1px solid var(--border-light);
+            backdrop-filter: blur(2px);
+        }
+
+        /* header / bottom nav */
+        .header {
+            padding: 24px 20px 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-light);
+        }
+        .header h2 {
+            font-weight: 600;
+            font-size: 1.5rem;
+            letter-spacing: -0.02em;
+        }
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 1.6rem;
+            cursor: pointer;
+            color: var(--text-primary);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+        .icon-btn:hover {
+            background: var(--accent-soft);
+        }
+
+        /* main screen content */
+        .screen {
+            padding: 20px;
+            display: block;
+        }
+        .hidden {
+            display: none !important;
+        }
+
+        /* dashboard cards */
+        .dash-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 8px;
+        }
+        .dash-card {
+            background: var(--bg-primary);
+            border-radius: 24px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border: 1px solid var(--border-light);
+            transition: 0.1s;
+            cursor: pointer;
+            box-shadow: var(--card-shadow);
+        }
+        .dash-emoji {
+            font-size: 2.4rem;
+            background: var(--accent-soft);
+            width: 60px;
+            height: 60px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .dash-card h3 {
+            font-size: 1.3rem;
+            font-weight: 500;
+        }
+
+        /* weekly view toggle */
+        .view-tabs {
+            display: flex;
+            gap: 8px;
+            background: var(--bg-primary);
+            padding: 6px;
+            border-radius: 40px;
+            margin-bottom: 20px;
+        }
+        .view-tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px 0;
+            border-radius: 30px;
+            font-weight: 500;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+        .view-tab.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* timetable grid */
+        .week-grid, .list-view, .today-view {
+            background: var(--bg-primary);
+            border-radius: 24px;
+            padding: 16px;
+            border: 1px solid var(--border-light);
+        }
+        .day-columns {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .day-block {
+            border-left: 4px solid var(--accent);
+            padding-left: 12px;
+        }
+        .day-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--accent);
+        }
+        .subject-item {
+            background: var(--bg-surface);
+            margin: 6px 0;
+            padding: 12px 16px;
+            border-radius: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-light);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            transition: 0.1s;
+            cursor: pointer;
+        }
+        .subject-color-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 14px;
+            margin-right: 12px;
+        }
+        .subject-info {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .subject-name {
+            font-weight: 600;
+        }
+        .subject-time {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        .longpress-delete {
+            color: var(--delete);
+            font-weight: 600;
+            background: var(--delete-bg);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+        }
+
+        /* form */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        input, select {
+            width: 100%;
+            padding: 16px 18px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-light);
+            border-radius: 30px;
+            font-size: 1rem;
+            color: var(--text-primary);
+        }
+        .row2 {
+            display: flex;
+            gap: 10px;
+        }
+        .color-picker {
+            padding: 8px;
+            height: 60px;
+        }
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 16px 24px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            width: 100%;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+        .btn-secondary {
+            background: transparent;
+            border: 2px solid var(--border-light);
+            color: var(--text-primary);
+        }
+        .btn-delete {
+            background: var(--delete-bg);
+            color: var(--delete);
+            border: 1px solid var(--delete);
+        }
+        .conflict-msg {
+            background: #fef08a;
+            color: #854d0e;
+            padding: 12px;
+            border-radius: 40px;
+            margin: 12px 0;
+            font-weight: 500;
+        }
+        body.dark .conflict-msg {
+            background: #854d0e;
+            color: #fef9c3;
+        }
+
+        /* bottom nav */
+        .bottom-nav {
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 16px 18px;
+            border-top: 1px solid var(--border-light);
+            background: var(--bg-surface);
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: none;
+            border: none;
+            color: var(--nav-inactive);
+            font-size: 0.8rem;
+            cursor: pointer;
+            gap: 4px;
+            transition: 0.2s;
+            padding: 8px 12px 4px;
+            border-radius: 30px;
+        }
+        .nav-item.active {
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+        .nav-item span {
+            font-size: 1.6rem;
+        }
+
+        .stat-note {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 40px 0;
+            font-style: italic;
+        }
+        .db-footer {
+            font-size: 0.8rem;
+            text-align: center;
+            padding: 12px 0 0;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+<div class="app-wrapper" id="appWrapper">
+    <!-- dynamic header -->
+    <div class="header" id="header">
+        <h2 id="screenTitle">📚 Timetable</h2>
+        <button class="icon-btn" id="darkToggleBtn">🌙</button>
+    </div>
+
+    <!-- all screens -->
+    <!-- home / dashboard -->
+    <div id="homeScreen" class="screen">
+        <div class="dash-grid">
+            <div class="dash-card" id="goToCreate">
+                <div class="dash-emoji">➕</div>
+                <h3>Create new timetable</h3>
+            </div>
+            <div class="dash-card" id="goToWeek">
+                <div class="dash-emoji">📅</div>
+                <h3>View this week</h3>
+            </div>
+            <div class="dash-card" id="goToEditHome">
+                <div class="dash-emoji">✏️</div>
+                <h3>Edit timetable</h3>
+            </div>
+            <div class="dash-card" id="goToStats">
+                <div class="dash-emoji">📊</div>
+                <h3>Statistics (optional)</h3>
+            </div>
+            <div class="dash-card" id="goToSettings">
+                <div class="dash-emoji">⚙️</div>
+                <h3>Settings</h3>
+            </div>
+        </div>
+        <div class="db-footer">💾 local DB (indexedDB / fallback)</div>
+    </div>
+
+    <!-- create / edit screen (shared) -->
+    <div id="createScreen" class="screen hidden">
+        <h3 style="margin-bottom: 16px;">➕ New / Edit class</h3>
+        <div class="form-group">
+            <label>Day</label>
+            <select id="classDay">
+                <option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+            </select>
+        </div>
+        <div class="row2">
+            <div class="form-group" style="flex:1">
+                <label>Start</label>
+                <input type="time" id="startTime" value="09:00">
+            </div>
+            <div class="form-group" style="flex:1">
+                <label>End</label>
+                <input type="time" id="endTime" value="10:00">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Subject name</label>
+            <input type="text" id="subjectName" placeholder="e.g. Mathematics" value="Math">
+        </div>
+        <div class="form-group">
+            <label>Teacher (opt)</label>
+            <input type="text" id="teacherName" placeholder="Mrs. Smith">
+        </div>
+        <div class="form-group">
+            <label>Room (opt)</label>
+            <input type="text" id="roomNumber" placeholder="A21">
+        </div>
+        <div class="form-group">
+            <label>Subject color</label>
+            <input type="color" id="subjectColor" value="#3b82f6" class="color-picker">
+        </div>
+
+        <!-- conflict warning -->
+        <div id="conflictWarning" class="conflict-msg hidden">⚠️ Time overlap detected!</div>
+
+        <!-- buttons -->
+        <button class="btn" id="saveSubjectBtn">💾 Save</button>
+        <button class="btn btn-secondary" id="cancelCreateBtn">✖ Cancel</button>
+        <button class="btn btn-delete" id="deleteSubjectBtn">🗑 Delete</button>
+
+        <p style="margin-top:16px;font-size:0.9rem;">🔁 repeat future / reminder (V2/V3)</p>
+    </div>
+
+    <!-- weekly view screen (with tabs) -->
+    <div id="weekScreen" class="screen hidden">
+        <div class="view-tabs">
+            <button class="view-tab active" id="gridViewTab">Grid</button>
+            <button class="view-tab" id="listViewTab">List</button>
+            <button class="view-tab" id="todayViewTab">Today</button>
+        </div>
+        <div id="gridView" class="week-grid">
+            <h4>📅 Week at glance (grid)</h4>
+            <div id="gridContainer" class="day-columns"></div>
+        </div>
+        <div id="listView" class="list-view hidden">
+            <h4>📋 day by day</h4>
+            <div id="listContainer"></div>
+        </div>
+        <div id="todayView" class="today-view hidden">
+            <h4>⭐ Today only</h4>
+            <div id="todayContainer"></div>
+        </div>
+        <p style="margin-top:12px;">👇 tap = edit, long press = delete</p>
+    </div>
+
+    <!-- settings screen -->
+    <div id="settingsScreen" class="screen hidden">
+        <h3>⚙️ Settings</h3>
+        <div class="dash-card" style="margin-top:16px;" id="darkModeSetting">
+            <div class="dash-emoji">🌙</div>
+            <h3>Dark / Light (toggle header)</h3>
+        </div>
+        <div class="dash-card"><span>🌍 Language (EN/ES) – demo</span></div>
+        <div class="dash-card"><span>⏰ Notifications (V3)</span></div>
+        <div class="dash-card" id="exportPdf"><span>📤 Export PDF/Image (mock)</span></div>
+        <div class="dash-card"><span>💾 Backup / Restore (local)</span></div>
+        <div class="dash-card"><span>ℹ️ About v1.2 (APK ready)</span></div>
+    </div>
+
+    <!-- bottom navigation -->
+    <div class="bottom-nav">
+        <button class="nav-item active" data-nav="home"><span>🏠</span>Home</button>
+        <button class="nav-item" data-nav="create"><span>➕</span>Create</button>
+        <button class="nav-item" data-nav="week"><span>📅</span>Week</button>
+        <button class="nav-item" data-nav="settings"><span>⚙️</span>Settings</button>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- local database (IndexedDB wrapper / fallback store) ----------
+        const DB_NAME = 'TimetableDB';
+        const STORE_NAME = 'subjects';
+        let db = null;
+        let dbReady = false;
+
+        // in-memory fallback
+        let memoryStore = [];
+
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onerror = () => { console.log('fallback to memory'); dbReady = false; };
+        request.onsuccess = (e) => { db = e.target.result; dbReady = true; loadFromDB(); };
+        request.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+            }
+        };
+
+        function loadFromDB() {
+            if (!db) return;
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const store = tx.objectStore(STORE_NAME);
+            const getAll = store.getAll();
+            getAll.onsuccess = () => {
+                memoryStore = getAll.result || [];
+                renderWeekView(); 
+            };
+        }
+
+        function saveSubjectToDB(subject) {
+            if (!subject.id) subject.id = Date.now() + Math.random();
+            if (dbReady && db) {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                store.put(subject);
+                tx.oncomplete = () => loadFromDB();
+            } else {
+                // fallback
+                const existing = memoryStore.findIndex(s => s.id === subject.id);
+                if (existing >=0) memoryStore[existing] = subject;
+                else memoryStore.push(subject);
+                renderWeekView();
+            }
+        }
+
+        function deleteSubjectFromDB(id) {
+            if (dbReady && db) {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                store.delete(id);
+                tx.oncomplete = () => loadFromDB();
+            } else {
+                memoryStore = memoryStore.filter(s => s.id !== id);
+                renderWeekView();
+            }
+        }
+
+        function getAllSubjects() {
+            return memoryStore;
+        }
+
+        // ---------- state ----------
+        let currentEditId = null;  // if null → new
+
+        // ---------- utils ----------
+        function detectConflict(day, start, end, excludeId = null) {
+            const subjects = getAllSubjects();
+            return subjects.some(s => {
+                if (excludeId && s.id === excludeId) return false;
+                return s.day === day && !(end <= s.startTime || start >= s.endTime);
+            });
+        }
+
+        // render weekly views
+        function renderWeekView() {
+            const subjects = getAllSubjects();
+            const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+            // grid container
+            const gridDiv = document.getElementById('gridContainer');
+            gridDiv.innerHTML = '';
+            days.forEach(day => {
+                const daySubjects = subjects.filter(s => s.day === day).sort((a,b)=> a.startTime.localeCompare(b.startTime));
+                const block = document.createElement('div');
+                block.className = 'day-block';
+                block.innerHTML = `<div class="day-title">${day}</div>`;
+                daySubjects.forEach(s => {
+                    const subDiv = document.createElement('div');
+                    subDiv.className = 'subject-item';
+                    subDiv.setAttribute('data-id', s.id);
+                    subDiv.innerHTML = `<div style="display:flex;align-items:center;"><span class="subject-color-dot" style="background:${s.color}"></span><span class="subject-name">${s.name || '?'}</span> <span class="subject-time"> (${s.startTime}–${s.endTime}) ${s.room ? '🚪'+s.room : ''}</span></div><span class="longpress-delete" style="opacity:0.7;">✖ hold</span>`;
+                    // tap edit
+                    subDiv.addEventListener('click', (e) => { if(!e.target.classList.contains('longpress-delete')) editSubjectById(s.id); });
+                    // long press delete (simulated with mousedown timer)
+                    let timer;
+                    subDiv.addEventListener('mousedown', (e) => { timer = setTimeout(() => { if(confirm('Delete '+s.name+' ?')) deleteSubjectFromDB(s.id); }, 600); });
+                    subDiv.addEventListener('mouseup', () => clearTimeout(timer)); subDiv.addEventListener('mouseleave', () => clearTimeout(timer));
+                    block.appendChild(subDiv);
+                });
+                gridDiv.appendChild(block);
+            });
+
+            // list view
+            const listDiv = document.getElementById('listContainer');
+            listDiv.innerHTML = '';
+            days.forEach(day => {
+                const daySubjects = subjects.filter(s => s.day === day);
+                if(daySubjects.length) {
+                    let html = `<div class="day-block"><div class="day-title">${day}</div>`;
+                    daySubjects.forEach(s => { html += `<div class="subject-item">${s.name} (${s.startTime}-${s.endTime})</div>`; });
+                    html += '</div>';
+                    listDiv.innerHTML += html;
+                }
+            });
+            // today view mock
+            document.getElementById('todayContainer').innerHTML = '<div class="subject-item">🔔 current time class highlight (future)</div>';
+        }
+
+        function editSubjectById(id) {
+            const sub = getAllSubjects().find(s => s.id === id);
+            if (!sub) return;
+            currentEditId = id;
+            document.getElementById('classDay').value = sub.day;
+            document.getElementById('startTime').value = sub.startTime;
+            document.getElementById('endTime').value = sub.endTime;
+            document.getElementById('subjectName').value = sub.name;
+            document.getElementById('teacherName').value = sub.teacher || '';
+            document.getElementById('roomNumber').value = sub.room || '';
+            document.getElementById('subjectColor').value = sub.color || '#3b82f6';
+            showScreen('create');
+            document.getElementById('deleteSubjectBtn').classList.remove('hidden');
+            document.getElementById('conflictWarning').classList.add('hidden');
+        }
+
+        // clear create form
+        function resetCreateForm() {
+            currentEditId = null;
+            document.getElementById('classDay').value = 'Monday';
+            document.getElementById('startTime').value = '09:00';
+            document.getElementById('endTime').value = '10:00';
+            document.getElementById('subjectName').value = '';
+            document.getElementById('teacherName').value = '';
+            document.getElementById('roomNumber').value = '';
+            document.getElementById('subjectColor').value = '#3b82f6';
+            document.getElementById('deleteSubjectBtn').classList.add('hidden');
+            document.getElementById('conflictWarning').classList.add('hidden');
+        }
+
+        // navigation
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+            if (screenId === 'home') document.getElementById('homeScreen').classList.remove('hidden');
+            if (screenId === 'create') document.getElementById('createScreen').classList.remove('hidden');
+            if (screenId === 'week') {
+                document.getElementById('weekScreen').classList.remove('hidden');
+                renderWeekView();
+            }
+            if (screenId === 'settings') document.getElementById('settingsScreen').classList.remove('hidden');
+            // update bottom nav
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-nav="${screenId}"]`).classList.add('active');
+            // header title
+            const titles = { home:'📚 Timetable', create:'✏️ Edit class', week:'📅 Weekly', settings:'⚙️ Settings' };
+            document.getElementById('screenTitle').innerText = titles[screenId] || 'Timetable';
+        }
+
+        // ---------- event listeners ----------
+        document.getElementById('darkToggleBtn').addEventListener('click', () => {
+            document.body.classList.toggle('dark');
+            const isDark = document.body.classList.contains('dark');
+            document.getElementById('darkToggleBtn').innerText = isDark ? '☀️' : '🌙';
+        });
+
+        // navigation
+        document.querySelectorAll('.nav-item').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const nav = btn.dataset.nav;
+                if (nav === 'create') resetCreateForm();
+                showScreen(nav);
+            });
+        });
+
+        // dashboard
+        document.getElementById('goToCreate').addEventListener('click', () => { resetCreateForm(); showScreen('create'); });
+        document.getElementById('goToWeek').addEventListener('click', () => showScreen('week'));
+        document.getElementById('goToEditHome').addEventListener('click', () => { resetCreateForm(); showScreen('create'); }); // edit first
+        document.getElementById('goToStats').addEventListener('click', () => alert('📊 stats coming in v2'));
+        document.getElementById('goToSettings').addEventListener('click', () => showScreen('settings'));
+
+        // save subject
+        document.getElementById('saveSubjectBtn').addEventListener('click', () => {
+            const day = document.getElementById('classDay').value;
+            const start = document.getElementById('startTime').value;
+            const end = document.getElementById('endTime').value;
+            const name = document.getElementById('subjectName').value.trim() || 'Untitled';
+            const teacher = document.getElementById('teacherName').value;
+            const room = document.getElementById('roomNumber').value;
+            const color = document.getElementById('subjectColor').value;
+
+            if (!start || !end) return alert('fill time');
+            if (end <= start) return alert('End must be after start');
+
+            const conflict = detectConflict(day, start, end, currentEditId);
+            if (conflict) {
+                document.getElementById('conflictWarning').classList.remove('hidden');
+                return; // V2 strict
+            } else {
+                document.getElementById('conflictWarning').classList.add('hidden');
+            }
+
+            const subject = {
+                id: currentEditId || Date.now() + Math.random(),
+                day, startTime: start, endTime: end, name, teacher, room, color
+            };
+            saveSubjectToDB(subject);
+            resetCreateForm();
+            showScreen('week');
+        });
+
+        document.getElementById('cancelCreateBtn').addEventListener('click', () => {
+            resetCreateForm();
+            showScreen('home');
+        });
+
+        document.getElementById('deleteSubjectBtn').addEventListener('click', () => {
+            if (currentEditId && confirm('Delete this class?')) {
+                deleteSubjectFromDB(currentEditId);
+                resetCreateForm();
+                showScreen('week');
+            }
+        });
+
+        // view tabs
+        document.getElementById('gridViewTab').addEventListener('click', () => {
+            document.getElementById('gridView').classList.remove('hidden');
+            document.getElementById('listView').classList.add('hidden');
+            document.getElementById('todayView').classList.add('hidden');
+            document.querySelectorAll('.view-tab').forEach(t=>t.classList.remove('active'));
+            document.getElementById('gridViewTab').classList.add('active');
+        });
+        document.getElementById('listViewTab').addEventListener('click', () => {
+            document.getElementById('gridView').classList.add('hidden');
+            document.getElementById('listView').classList.remove('hidden');
+            document.getElementById('todayView').classList.add('hidden');
+            document.querySelectorAll('.view-tab').forEach(t=>t.classList.remove('active'));
+            document.getElementById('listViewTab').classList.add('active');
+        });
+        document.getElementById('todayViewTab').addEventListener('click', () => {
+            document.getElementById('gridView').classList.add('hidden');
+            document.getElementById('listView').classList.add('hidden');
+            document.getElementById('todayView').classList.remove('hidden');
+            document.querySelectorAll('.view-tab').forEach(t=>t.classList.remove('active'));
+            document.getElementById('todayViewTab').classList.add('active');
+        });
+
+        // export demo
+        document.getElementById('exportPdf').addEventListener('click', ()=> alert('📄 export PDF/image mock'));
+
+        // init load and default home
+        loadFromDB();
+        showScreen('home');
+        // dark from system?
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.body.classList.add('dark');
+            document.getElementById('darkToggleBtn').innerText = '☀️';
+        }
+    })();
+</script>
+<!-- local database: subjects saved via indexedDB or memory fallback -->
+</body>
+</html>
